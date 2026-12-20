@@ -2,169 +2,158 @@
 
 <img src="assets/banner.svg" alt="Tapo Motion Recorder — cloud relay to Google Drive" width="100%">
 
-# Tapo Motion Recorder
+# Tapo Motion Recorder — Windows
 
-**Motion-triggered Tapo camera recordings on Render, saved to Google Drive.**
+**Run the cloud-relay motion recorder locally on Windows and save clips to Google Drive.**
 
-[![Deploy on Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)
+[![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white)](https://www.microsoft.com/windows)
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Docker](https://img.shields.io/badge/Container-Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 </div>
 
-This project reads a Tapo camera through its cloud relay, detects motion, records buffered audio and video, combines them into MP4, and uploads each recording to Google Drive with rclone. It is an independent community project. It is not affiliated with or endorsed by TP-Link, Tapo, or Render.
+This is the Windows edition of the Tapo cloud-relay motion recorder. It reads your Tapo camera through TapoView, keeps a rolling audio/video buffer, detects motion, and uploads MP4 clips to Google Drive through rclone. It does not require a local RTSP URL or Render. The Render edition is on the [`Render` branch](https://github.com/V-Dev-arch/tapo-motion-recorder/tree/Render).
 
-> **Read this first:** this is a self-hosted project for people comfortable with camera-account access, cloud credentials, and deployment settings. You will sign into Tapo and Google Drive on your own Windows PC first. You then upload the resulting session/config files to Render as secret files. Never commit those files or paste their contents into an issue or chat.
+> **Keep credentials private.** Tapo login creates a reusable session file, and rclone stores Google authorization tokens in its config file. Neither file belongs in GitHub. This project ignores `config.ini`, session JSON, rclone config files, logs, and recordings.
 
-## What it does
+## What this edition does
 
-- Connects to a Tapo camera through TapoView's cloud-relay client. It does not use a local RTSP URL.
-- Keeps a rolling 10-second audio and video buffer, so a motion-triggered clip includes footage from before detection.
-- Uses OpenCV motion detection. Continued motion resets the 60-second quiet timer.
-- Muxes the camera microphone audio with video using FFmpeg.
-- Uploads MP4 files to the chosen rclone remote. Local temporary files are removed only after a successful upload.
-- Keeps the recorder's timestamps and file names in India Standard Time (IST, UTC+05:30).
-- Provides `/healthz` for a basic web-process health check.
+- Receives the Tapo camera's cloud-relay stream and microphone audio. The Windows recorder uses a localhost TCP connection to move audio from TapoView to FFmpeg; it does not use POSIX file-descriptor passing.
+- Keeps 10 seconds of rolling video and audio before detected motion.
+- Uses OpenCV frame-difference detection. Further motion resets the 60-second no-motion timer.
+- Writes audio/video locally, muxes them with FFmpeg, and uploads MP4 files using rclone.
+- Deletes the temporary video, WAV, and final MP4 only after a successful upload. Failed-upload files remain in the local pending folder. Failed uploads are not automatically retried.
+- Uses IST (UTC+05:30) timestamps and filenames. Oldest-first cleanup removes remote MP4 files if the destination exceeds the built-in 7.8 GiB threshold.
 
-The recorder finalizes and uploads synchronously. It is not designed to keep evaluating motion while a clip is being muxed or uploaded. Render's free services and filesystem are ephemeral, and the project cannot guarantee zero recording gaps or preserve pending local files through a restart.
+The recorder finalizes and uploads synchronously. Motion frames are not evaluated while muxing and uploading. Keep the PC awake, connected to the internet, and running the script. This hobby setup is not a guaranteed or uninterrupted recording service.
 
 ## Requirements
 
-- A Tapo camera and a Tapo account that can view it.
-- A Windows PC for the initial Tapo session and rclone Google Drive authorization.
-- Python 3.13 or later on that PC.
-- rclone on that PC, with a Google Drive remote named `gdrive` (or your own remote name).
-- A GitHub account connected to Render.
-- A Render account. The included Blueprint requests the free web-service plan; Render plan behavior and limits can change.
+- Windows 10 or 11.
+- Python 3.13 or later. During installation, enable **Add Python to PATH**.
+- [FFmpeg for Windows](https://ffmpeg.org/download.html#build-windows), with `ffmpeg.exe` available on PATH. Confirm with `ffmpeg -version`.
+- [rclone for Windows](https://rclone.org/downloads/), with `rclone.exe` available on PATH. Confirm with `rclone version`.
+- A Tapo camera/account with permission to view the camera, and a Google account for destination storage.
+- An internet connection. TapoView authenticates through the Tapo cloud service.
 
-## 1. Sign in to Tapo from Windows Command Prompt
+## 1. Open the project in Command Prompt
 
-This creates the reusable TapoView session file that Render will need. Run the commands in **Command Prompt (CMD)**, not in a browser address bar. Substitute your own Tapo account email for `YOUR_TAPO_EMAIL`.
+On GitHub, select the `Windows` branch, then choose **Code → Download ZIP** and extract it. If Git is installed, you can instead clone the branch from CMD:
 
-1. Install Python 3.13 from [python.org](https://www.python.org/downloads/windows/). During setup, enable **Add python.exe to PATH**.
-2. Download or clone this repository, then open CMD in the folder containing `tapo_view.py`. For example:
+```bat
+cd /d "%USERPROFILE%\Downloads"
+git clone --branch Windows https://github.com/V-Dev-arch/tapo-motion-recorder.git
+cd tapo-motion-recorder
+```
 
-   ```bat
-   cd %USERPROFILE%\Downloads\tapo-motion-recorder
-   ```
+For an extracted ZIP, open **Command Prompt (CMD)** in the extracted folder containing `tapo_view.py`.
 
-3. Install the Python dependency used by the Tapo login script:
+Install Python dependencies:
 
-   ```bat
-   py -3.13 -m pip install requests
-   ```
+```bat
+py -3.13 -m pip install -r requirements.txt
+```
 
-4. List your cameras. This first command asks for your Tapo password with a hidden prompt. Type it and press Enter; the characters will not appear on screen.
+If `py -3.13` is not recognized, reinstall Python and select the option to add it to PATH. If FFmpeg or rclone commands are not recognized, add their `bin` folders to PATH or configure full executable paths later in `config.ini`.
 
-   ```bat
-   py -3.13 tapo_view.py list --email YOUR_TAPO_EMAIL
-   ```
+## 2. Sign in to Tapo from CMD
 
-5. If Tapo asks for verification, follow the prompt and enter the code delivered by Tapo. The command prints a table containing `deviceId`, model, and camera alias. Copy the `deviceId` for the camera you want to record.
-6. Confirm that the saved session file exists:
+Run the camera list command with your own Tapo account email:
 
-   ```bat
-   dir "%USERPROFILE%\.config\tapo-cli\session.json"
-   ```
+```bat
+py -3.13 tapo_view.py list --email YOUR_TAPO_EMAIL
+```
 
-   This JSON file contains a reusable account token. Protect it like a password. Do not open it in a public issue, commit it, or send its contents to anyone. If login fails, check your email/password and Tapo verification method, then retry the `list` command.
+On first login, TapoView asks for the password using a hidden prompt. Type it and press Enter; the characters are not displayed. Complete any Tapo verification step when prompted. The command prints camera IDs, models, and aliases. Copy the exact `deviceId` for the camera you want to record.
 
-## 2. Authorize Google Drive with rclone in CMD
+The saved session is normally at:
 
-1. Download the Windows rclone release from [rclone.org/downloads](https://rclone.org/downloads/) and extract it. Open CMD in the folder containing `rclone.exe`, or use its full path in the commands below.
-2. Start the interactive configuration:
+```text
+%USERPROFILE%\.config\tapo-cli\session.json
+```
 
-   ```bat
-   rclone.exe config
-   ```
+Check that it exists:
 
-   If `rclone` is on your PATH, `rclone config` also works.
-3. Choose **New remote**, name it `gdrive`, choose **Google Drive**, and follow the prompts. When rclone asks for browser authorization, allow it to open your browser, sign into the Google account that should receive recordings, and approve access. Choose the default options unless you have a specific Drive setup.
-4. Check the remote and identify the configuration file:
+```bat
+dir "%USERPROFILE%\.config\tapo-cli\session.json"
+```
 
-   ```bat
-   rclone.exe listremotes
-   rclone.exe config file
-   ```
+Treat the session as a password. Do not share or commit it. If Tapo rejects it later, rerun the list command, complete login/MFA again, then start the recorder with the renewed session.
 
-   The remote list should include `gdrive:`. The config path is commonly `%APPDATA%\rclone\rclone.conf`.
-5. Test access before deploying. This lists the top level of the authorized Drive:
+## 3. Authorize Google Drive with rclone from CMD
 
-   ```bat
-   rclone.exe lsd gdrive:
-   ```
+Start rclone's interactive configuration:
 
-   The `rclone.conf` file contains Google authorization tokens. Keep it private.
+```bat
+rclone config
+```
 
-## 3. Create a public GitHub copy
+Choose **New remote**, name it `gdrive`, select **Google Drive**, and follow the prompts. When rclone opens a browser, sign in to the Google account that should receive clips and approve access. The exact menu prompts can vary by rclone version.
 
-1. Fork this repository or use **Use this template** if enabled. You can also create your own repository and push these files.
-2. Keep the source code public if you want to use the included Render Blueprint directly. Do not add `session.json`, `rclone.conf`, `.env` files, passwords, or tokens.
-3. Connect the repository to Render. The Blueprint file is `render.yaml` at the repository root.
+Confirm the remote and test access:
 
-The `.gitignore` and `.dockerignore` exclude common secret and temporary-file names. They are safeguards, not a substitute for checking what you commit.
+```bat
+rclone listremotes
+rclone config file
+rclone lsd gdrive:
+```
 
-## 4. Deploy the Blueprint on Render
+The remote list should show `gdrive:`. The config file path is printed by `rclone config file` and is commonly `%APPDATA%\rclone\rclone.conf`. It contains Google authorization tokens; keep it private. The recorder uses rclone's normal Windows config automatically, or you can set a custom path in `config.ini`.
 
-1. In Render, choose **New → Blueprint** and select your repository and branch. Render reads the `render.yaml` file and shows the proposed service.
-2. Set the Blueprint values when prompted:
-   - `TAPO_EMAIL`: the email address for the Tapo account used in step 1.
-   - `TAPO_DEVICE_ID`: the camera's exact `deviceId` from the `list` output.
-   - `REMOTE_ROOT`: the rclone destination. The starter value is `gdrive:Tapo Motion Recordings`. You can change it to another folder or remote name that exists in your rclone config.
-3. Before deploying, open the service's **Environment → Secret Files** settings and add these two files. Use the exact paths shown:
+## 4. Configure this copy
 
-   | Secret file name | Contents copied from your Windows PC | Container path |
-   | --- | --- | --- |
-   | `tapo-session.json` | `%USERPROFILE%\.config\tapo-cli\session.json` | `/etc/secrets/tapo-session.json` |
-   | `rclone.conf` | The file path printed by `rclone config file` | `/etc/secrets/rclone.conf` |
+Create your local config file from the safe template and open it in Notepad:
 
-   Add the actual file through Render's Secret Files upload control. Do not put the file contents into environment variables or source code. Render mounts secret files read-only. The container copies the rclone config to private writable temporary storage at startup.
-4. Save the secret files, then deploy the service. The first startup should log that it is starting, keeping a 10-second buffer, connecting to Tapo, and receiving video/audio metadata. If startup fails, review the first error in Render logs and confirm the two secret file names and environment values.
-5. Check `https://YOUR-SERVICE.onrender.com/healthz`. HTTP 200 confirms the web process is responding; it does not prove that the camera stream is flowing or that recordings are uploading.
-6. Watch the service logs for motion, finalization, upload success, cleanup, and any relay restart or error events. Trigger a test motion and verify the resulting MP4 in Google Drive, including audio, before relying on the service.
+```bat
+copy config.ini.example config.ini
+notepad config.ini
+```
 
-## Optional: keep a free Render service awake
+Set the values in `config.ini`:
 
-If you do not want to use a paid Render service plan, you can try the third-party [Automator Telegram bot](https://t.me/Automator_6789bot). After deploying, open the bot and add your service URL, preferably the health endpoint: `https://YOUR-SERVICE.onrender.com/healthz`. The bot is described as pinging the URL every 12 minutes. It is not operated or supported by Render, and using it does not guarantee uninterrupted service.
+- `[Tapo] email`: the Tapo account email used in step 2.
+- `[Tapo] device_id`: the camera `deviceId` printed by the list command.
+- `[Storage] remote_root`: the destination, such as `gdrive:Tapo Motion Recordings`.
+- `[Storage] rclone_config`: optional. Leave it blank to use rclone's standard Windows config path.
+- `[Tools] ffmpeg` and `[Tools] rclone`: leave as command names when they are on PATH, or enter full paths to their `.exe` files.
 
-**Free-hours warning:** Render includes 750 Free instance hours per workspace per calendar month. A Free web service consumes hours while it is running; keeping this recorder awake can use most of that allowance by itself. Other Free services in the same workspace share the allowance. If the workspace uses all 750 hours, Render suspends its Free web services until the next month. Check [Render's Free instance documentation](https://render.com/docs/free#monthly-usage-limits) and your [workspace usage dashboard](https://dashboard.render.com/billing) before relying on keep-alive pings. Free services can still restart, and their local temporary files are ephemeral.
+`config.ini` contains setup values only. Do not put your Tapo password, session JSON, or Google tokens in it. The TapoView session and rclone configuration stay in their normal local files.
 
-## Tapo session renewal
+## 5. Start the recorder
 
-The session can expire or Tapo may ask for verification again. On your Windows PC, rerun `py -3.13 tapo_view.py list --email YOUR_TAPO_EMAIL`, complete login/MFA, and upload the newly written `session.json` to Render as the same secret file. Restart or redeploy the service so it reads the new file.
+From CMD in the project folder, run:
 
-## Settings and behavior
+```bat
+run_windows.bat
+```
 
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `TAPO_EMAIL` | Required | Tapo account email; used by TapoView to validate the saved session. |
-| `TAPO_DEVICE_ID` | Required | Exact camera ID printed by the TapoView `list` command. |
-| `REMOTE_ROOT` | `gdrive:Tapo Motion Recordings` | rclone destination root. |
-| `TAPO_SESSION_SECRET_FILE` | `/etc/secrets/tapo-session.json` | Optional override for the mounted Tapo session path. |
-| `RCLONE_CONFIG_SECRET_FILE` | `/etc/secrets/rclone.conf` | Optional override for the mounted rclone config path. |
-| `RECORDER_BASE` | `/tmp/tapo-recorder` | Temporary working directory. Render local storage is ephemeral. |
+Or run it directly:
 
-The recorder keeps at least 10 seconds of video/audio before motion. It continues the same clip while motion recurs and finalizes after 60 seconds without detected motion, subject to a 10-second minimum clip duration. Remote recordings are pruned oldest-first when their combined size exceeds the built-in 7.8 GiB threshold. Verify the code and adjust these defaults to suit your own use.
+```bat
+py -3.13 windows_recorder.py
+```
 
-The source video, source audio, and final MP4 are removed only after a successful upload. If muxing or upload fails, available files remain in temporary storage for diagnosis; the recorder does not automatically retry a failed upload. A Render restart can erase temporary storage.
+The first logs should show startup, the 10-second buffer, Tapo camera/audio metadata, and video reception. When motion is detected, the recorder writes into the `pending` folder under `%USERPROFILE%\TapoMotionRecorder`. After 60 seconds without detected motion, it finalizes, uploads to the destination, and removes local temporary files after upload success. The logs are also written to `%USERPROFILE%\TapoMotionRecorder\logs\recorder.log`.
+
+Leave the Command Prompt window and PC running. Windows sleep, shutdown, network loss, or process failure interrupts monitoring. A restart may lose any pending local files.
 
 ## Troubleshooting
 
-- **`Missing /etc/secrets/tapo-session.json`:** add a Render Secret File named exactly `tapo-session.json` and set its contents from your locally authenticated session file.
-- **`Missing /etc/secrets/rclone.conf`:** add a Render Secret File named exactly `rclone.conf`. Confirm `gdrive:` appears in `rclone listremotes` locally and the config belongs to that remote.
-- **Tapo login or verification fails:** run the `list` command in CMD again and follow the live prompt. Tapo may send verification through an already-signed-in device or another configured method.
-- **A relay ends and restarts:** the recorder retries the stream. A relay reconnect is different from a Render container restart. Check the nearby Render events and logs to tell them apart.
-- **No motion event appears:** the log is event-oriented and has no continuous frame heartbeat. Quiet logs do not by themselves prove that the camera stream stopped. Check for the startup “receiving video” line and test motion in the camera's view.
-- **Upload fails:** inspect rclone errors, the remote name and folder in `REMOTE_ROOT`, Google authorization, and the Render network/runtime limits. Temporary files are deleted only after a successful upload.
-- **Audio is missing:** confirm the camera microphone is enabled, then test a downloaded recording. Tapo models and firmware can expose different stream capabilities.
+- **`ffmpeg` or `rclone` not found:** add the executable directory to PATH, reopen CMD, and verify with `ffmpeg -version` or `rclone version`. Alternatively, set full paths under `[Tools]`.
+- **Tapo session missing or login fails:** run `py -3.13 tapo_view.py list --email YOUR_TAPO_EMAIL` in CMD, enter your password at the hidden prompt, and complete verification. Confirm the session exists at the path above.
+- **Camera ID error:** copy the exact `deviceId` column from the `list` output into `[Tapo] device_id`.
+- **Google Drive upload fails:** run `rclone listremotes` and `rclone lsd gdrive:`. Confirm the configured remote name matches the beginning of `remote_root` and reauthorize with `rclone config` if needed.
+- **Relay/video decoder ends:** the recorder attempts to restart the relay. Check internet connectivity and the nearby `tapo-view` or FFmpeg error lines in CMD and `logs\recorder.log`.
+- **No motion is logged:** verify the camera view changes visibly and that the startup log reports video reception. Logs are event-oriented; long quiet periods are not a stream-health heartbeat.
+- **No sound in the clip:** confirm the camera microphone is enabled, then play a downloaded MP4 in a player that supports AAC audio.
+- **Session expired:** rerun TapoView's `list` command and start the recorder again.
 
 ## Security and privacy
 
-The Tapo session JSON and rclone config grant access to private accounts. Store them only in a password manager or Render Secret Files, rotate/renew them if exposed, and never attach them to public issues. Do not paste credentials into Render logs or commit them to GitHub. Public repositories expose their complete Git history, so secrets must never be committed. The source also contains fixed client-protocol signing constants used by this TapoView implementation; these are not your Tapo password, session token, or Google authorization tokens.
+The Tapo session JSON and rclone config grant access to private accounts. Protect them, never attach them to issues, and renew them if exposed. The `Windows` branch includes fixed client-protocol signing constants needed by this TapoView implementation; these are not your Tapo password, session token, or Google authorization tokens.
 
-This software uses Tapo's cloud service and a protocol compatible with the Tapo app. Changes to TP-Link's cloud service may break it. Use it only with cameras and accounts you are authorized to access. Review TP-Link and Google terms that apply to your account and location.
+This is an independent community project. It is not affiliated with or endorsed by TP-Link, Tapo, Google, rclone, or Render. Tapo cloud changes may break compatibility. Use only with cameras and accounts you are authorized to access, and review the terms that apply to your accounts and location.
 
 ## License
 
-The repository is licensed under the MIT License. The independent project name and logos do not imply endorsement by TP-Link, Tapo, Render, Google, or rclone. Third-party service names and marks belong to their owners.
+MIT. See [LICENSE](LICENSE).

@@ -25,6 +25,7 @@ import os
 import shutil
 import socket
 import ssl
+import struct
 import subprocess
 import sys
 import threading
@@ -729,12 +730,13 @@ def relay_headers(host: str, port: int, path: str, relay: dict, client_uuid: str
 
 
 class MpegTsWriter:
-    def __init__(self, play: bool, audio: tuple[str, int, int] | None = None, rewrite_sei: bool = False, audio_fd: int | None = None) -> None:
+    def __init__(self, play: bool, audio: tuple[str, int, int] | None = None, rewrite_sei: bool = False, audio_fd: int | None = None, audio_socket: socket.socket | None = None) -> None:
         self.play = play
         self.rewrite_sei = rewrite_sei
         self.process: subprocess.Popen[bytes] | None = None
         self.audio_process: subprocess.Popen[bytes] | None = None
         self.audio_fd = audio_fd
+        self.audio_socket = audio_socket
         self.failed = False
         self._ts = b""
         self._pes = b""
@@ -803,7 +805,7 @@ class MpegTsWriter:
     def write(self, data: bytes) -> None:
         if self.failed:
             return
-        if self.audio_process is not None or self.audio_fd is not None:
+        if self.audio_process is not None or self.audio_fd is not None or self.audio_socket is not None:
             self._demux_audio(data)
         # Some cameras put a private SEI in every H.264 frame. libavcodec logs
         # the short payload as an error. Filler NALs are skipped, and the picture
@@ -930,6 +932,11 @@ class MpegTsWriter:
                     view = view[written:]
             except OSError:
                 self.audio_fd = None
+        if self.audio_socket is not None:
+            try:
+                self.audio_socket.sendall(payload)
+            except OSError:
+                self.audio_socket = None
 
     def close(self) -> None:
         self._flush_audio()
@@ -951,6 +958,16 @@ class MpegTsWriter:
             except OSError:
                 pass
             self.audio_fd = None
+        if self.audio_socket is not None:
+            try:
+                self.audio_socket.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            try:
+                self.audio_socket.close()
+            except OSError:
+                pass
+            self.audio_socket = None
 
 
 def read_http_head(sock: ssl.SSLSocket) -> tuple[int, dict[str, str], bytes]:
@@ -1118,6 +1135,7 @@ def main() -> None:
     )
     parser.add_argument("--audio-fd", type=int, help="write extracted raw G.711 audio to this inherited file descriptor")
     parser.add_argument("--audio-info-fd", type=int, help="write audio codec metadata as JSON to this inherited file descriptor")
+    parser.add_argument("--audio-socket-port", type=int, help="send extracted G.711 audio to a localhost TCP receiver")
     args = parser.parse_args()
     if args.command != "ptz" and (args.action or args.target):
         parser.error("extra arguments are only used with ptz")
@@ -1133,6 +1151,10 @@ def main() -> None:
         parser.error("--audio-fd and --audio-info-fd must be used together")
     if args.audio_fd is not None and (args.command != "play" or not args.stdout):
         parser.error("--audio-fd requires play --stdout")
+    if args.audio_socket_port is not None and (args.command != "play" or not args.stdout):
+        parser.error("--audio-socket-port requires play --stdout")
+    if args.audio_socket_port is not None and args.audio_fd is not None:
+        parser.error("choose either --audio-socket-port or --audio-fd")
     try:
         _email, base, token = open_session(args.email, args.password, args.mfa)
         devices = cameras(base, token)
@@ -1181,7 +1203,7 @@ def main() -> None:
     if play and shutil.which("ffplay") is None:
         raise SystemExit("ffplay is not installed; re-run with --stdout and pipe it yourself")
     audio = None
-    if args.audio or args.audio_fd is not None:
+    if args.audio or args.audio_fd is not None or args.audio_socket_port is not None:
         audio = microphone(base, token, device)
         if args.audio:
             log(f"playing microphone ({audio[0]}, {audio[1]} Hz)")
@@ -1194,9 +1216,25 @@ def main() -> None:
                     raise SystemExit("could not send audio metadata to parent")
                 view = view[written:]
             os.close(args.audio_info_fd)
+    audio_socket = None
+    if args.audio_socket_port is not None:
+        metadata = json.dumps(
+            {"format": audio[0], "rate": audio[1], "channels": audio[2]},
+            separators=(",", ":"),
+        ).encode("utf-8")
+        audio_socket = socket.create_connection(("127.0.0.1", args.audio_socket_port), timeout=20)
+        audio_socket.settimeout(None)
+        try:
+            audio_socket.sendall(struct.pack("!I", len(metadata)) + metadata)
+        except OSError:
+            audio_socket.close()
+            raise
     if play:
         log("opening ffplay")
-    output = MpegTsWriter(play, audio if args.audio else None, args.rewrite_sei, audio_fd=args.audio_fd)
+    output = MpegTsWriter(
+        play, audio if args.audio else None, args.rewrite_sei,
+        audio_fd=args.audio_fd, audio_socket=audio_socket,
+    )
     try:
         stream_relay(relay, args.resolution, output)
     finally:

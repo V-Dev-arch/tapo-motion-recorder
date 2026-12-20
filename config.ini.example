@@ -1,0 +1,18 @@
+[Tapo]
+; Use the account that signed in through tapo_view.py.
+email = your-tapo-account@example.com
+; Get this value from: py -3.13 tapo_view.py list --email your-tapo-account@example.com
+device_id = PASTE_CAMERA_DEVICE_ID_HERE
+
+[Storage]
+; The remote name must match the remote created by `rclone config`.
+remote_root = gdrive:Tapo Motion Recordings
+; Optional: leave blank to use rclone's normal Windows config location.
+; Find it with: rclone config file
+rclone_config =
+
+[Tools]
+; Use command names if ffmpeg.exe and rclone.exe are on PATH,
+; or enter full paths, for example C:\\ffmpeg\\bin\\ffmpeg.exe.
+ffmpeg = ffmpeg
+rclone = rclone
