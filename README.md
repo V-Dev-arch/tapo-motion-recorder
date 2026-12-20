@@ -38,7 +38,7 @@ The recorder finalizes and uploads synchronously. Motion frames are not evaluate
 
 ## 1. Open the project in Command Prompt
 
-On GitHub, select the `Windows` branch, then choose **Code → Download ZIP** and extract it. If Git is installed, you can instead clone the branch from CMD:
+Download the [Windows release](https://github.com/V-Dev-arch/tapo-motion-recorder/releases/tag/windows-v1.0.0) from the **Releases** tab and extract its source ZIP. Or clone the `Windows` branch from CMD:
 
 ```bat
 cd /d "%USERPROFILE%\Downloads"
@@ -46,7 +46,7 @@ git clone --branch Windows https://github.com/V-Dev-arch/tapo-motion-recorder.gi
 cd tapo-motion-recorder
 ```
 
-For an extracted ZIP, open **Command Prompt (CMD)** in the extracted folder containing `tapo_view.py`.
+For a release ZIP, open **Command Prompt (CMD)** in the extracted folder containing `tapo_view.py`.
 
 Install Python dependencies:
 
