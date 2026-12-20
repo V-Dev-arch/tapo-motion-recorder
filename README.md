@@ -124,6 +124,12 @@ The `.gitignore` and `.dockerignore` exclude common secret and temporary-file na
 5. Check `https://YOUR-SERVICE.onrender.com/healthz`. HTTP 200 confirms the web process is responding; it does not prove that the camera stream is flowing or that recordings are uploading.
 6. Watch the service logs for motion, finalization, upload success, cleanup, and any relay restart or error events. Trigger a test motion and verify the resulting MP4 in Google Drive, including audio, before relying on the service.
 
+## Optional: keep a free Render service awake
+
+If you do not want to use a paid Render service plan, you can try the third-party [Automator Telegram bot](https://t.me/Automator_6789bot). After deploying, open the bot and add your service URL, preferably the health endpoint: `https://YOUR-SERVICE.onrender.com/healthz`. The bot is described as pinging the URL every 12 minutes. It is not operated or supported by Render, and using it does not guarantee uninterrupted service.
+
+**Free-hours warning:** Render includes 750 Free instance hours per workspace per calendar month. A Free web service consumes hours while it is running; keeping this recorder awake can use most of that allowance by itself. Other Free services in the same workspace share the allowance. If the workspace uses all 750 hours, Render suspends its Free web services until the next month. Check [Render's Free instance documentation](https://render.com/docs/free#monthly-usage-limits) and your [workspace usage dashboard](https://dashboard.render.com/billing) before relying on keep-alive pings. Free services can still restart, and their local temporary files are ephemeral.
+
 ## Tapo session renewal
 
 The session can expire or Tapo may ask for verification again. On your Windows PC, rerun `py -3.13 tapo_view.py list --email YOUR_TAPO_EMAIL`, complete login/MFA, and upload the newly written `session.json` to Render as the same secret file. Restart or redeploy the service so it reads the new file.
