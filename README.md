@@ -141,7 +141,7 @@ The session can expire or Tapo may ask for verification again. On your Windows P
 
 The recorder keeps at least 10 seconds of video/audio before motion. It continues the same clip while motion recurs and finalizes after 60 seconds without detected motion, subject to a 10-second minimum clip duration. Remote recordings are pruned oldest-first when their combined size exceeds the built-in 7.8 GiB threshold. Verify the code and adjust these defaults to suit your own use.
 
-Temporary source video and audio files are removed after a successful upload. If muxing or upload fails, the code attempts to retain the available file in temporary storage for diagnosis or retry on a later process cycle. A Render restart can erase temporary storage.
+The source video, source audio, and final MP4 are removed only after a successful upload. If muxing or upload fails, available files remain in temporary storage for diagnosis; the recorder does not automatically retry a failed upload. A Render restart can erase temporary storage.
 
 ## Troubleshooting
 

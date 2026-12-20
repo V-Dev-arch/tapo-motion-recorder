@@ -415,8 +415,6 @@ def mux_audio_video(video_file, audio_file, final_file):
     if result.returncode != 0 or not final_file.exists():
         log(f"Audio/video merge failed; keeping video-only file: {result.stderr[-500:]}")
         return video_file
-    video_file.unlink(missing_ok=True)
-    audio_file.unlink(missing_ok=True)
     return final_file
 
 
