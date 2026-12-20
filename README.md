@@ -40,14 +40,14 @@ The recorder handles muxing and upload in its main loop. Motion detection pauses
 
 ## Install the project
 
-Clone this branch into `C:\TapoRecorder` from Command Prompt:
+Clone the `Windows-rtsp` branch into `C:\TapoRecorder` from Command Prompt:
 
 ```bat
 git clone --branch Windows-rtsp https://github.com/V-Dev-arch/tapo-motion-recorder.git C:\TapoRecorder
 cd /d C:\TapoRecorder
 ```
 
-Or download the ZIP for the `Windows-rtsp` branch and extract the files into `C:\TapoRecorder`.
+Or download the [Windows-Rtsp release](https://github.com/V-Dev-arch/tapo-motion-recorder/releases/tag/windows-rtsp-v1.0.0) from the **Releases** tab and extract its source ZIP contents into `C:\TapoRecorder`.
 
 Install the Python packages:
 
