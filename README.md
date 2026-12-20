@@ -2,7 +2,7 @@
 
 <img src="assets/banner.svg" alt="Tapo Motion Recorder — cloud relay to Google Drive" width="100%">
 
-# Tapo Motion Recorder
+# Tapo Motion Recorder (Render Version)
 
 **Motion-triggered Tapo camera recordings on Render, saved to Google Drive.**
 
