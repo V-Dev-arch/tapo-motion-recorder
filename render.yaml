@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: tapo-motion-recorder
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: TAPO_EMAIL
+        sync: false
+      - key: TAPO_DEVICE_ID
+        sync: false
+      - key: REMOTE_ROOT
+        value: "gdrive:Tapo Motion Recordings"

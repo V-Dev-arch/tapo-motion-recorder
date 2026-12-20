@@ -1,0 +1,13 @@
+.env
+.env.*
+*.conf
+rclone.conf
+tapo-session.json
+session.json
+config.ini
+pending/
+logs/
+__pycache__/
+*.pyc
+*.mp4
+*.wav

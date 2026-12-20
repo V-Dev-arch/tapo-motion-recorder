@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
+  <title id="title">Tapo Motion Recorder</title>
+  <desc id="desc">Cloud camera feed, motion detection, and Google Drive recording pipeline.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#07172d"/><stop offset=".55" stop-color="#103c5a"/><stop offset="1" stop-color="#116a75"/></linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#55e6c1"/><stop offset="1" stop-color="#66b7ff"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1600" height="520" rx="34" fill="url(#bg)"/>
+  <circle cx="1320" cy="30" r="270" fill="#51dfbd" opacity=".06"/>
+  <circle cx="1420" cy="440" r="250" fill="#67b6ff" opacity=".07"/>
+  <path d="M0 400 C300 310 440 510 730 390 S1180 285 1600 390" fill="none" stroke="#8debd6" stroke-opacity=".12" stroke-width="2"/>
+  <g transform="translate(105 116)">
+    <rect x="0" y="0" width="75" height="75" rx="22" fill="#0b293d" stroke="url(#accent)" stroke-width="3"/>
+    <path d="M16 35h10l9-16 13 37 9-21h7" fill="none" stroke="#68e4c4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+    <text x="0" y="145" fill="#f4fbff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="66" font-weight="750" letter-spacing="-2">Tapo Motion Recorder</text>
+    <text x="2" y="202" fill="#b6d8e6" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="27">Cloud relay  ·  Motion-triggered clips  ·  Google Drive</text>
+    <g transform="translate(3 258)" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="16" font-weight="700">
+      <rect width="180" height="42" rx="21" fill="#ffffff" fill-opacity=".09" stroke="#ffffff" stroke-opacity=".2"/><text x="22" y="27" fill="#d8f8f0">10s PRE-ROLL BUFFER</text>
+      <rect x="195" width="182" height="42" rx="21" fill="#ffffff" fill-opacity=".09" stroke="#ffffff" stroke-opacity=".2"/><text x="216" y="27" fill="#d8f8f0">60s QUIET TIMER</text>
+      <rect x="392" width="174" height="42" rx="21" fill="#ffffff" fill-opacity=".09" stroke="#ffffff" stroke-opacity=".2"/><text x="415" y="27" fill="#d8f8f0">AUTO UPLOAD</text>
+    </g>
+  </g>
+  <g transform="translate(1080 155)" fill="none" stroke="url(#accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 65h85M165 65h85M310 65h85" stroke-opacity=".58" stroke-dasharray="8 10"/>
+    <rect x="0" y="25" width="68" height="80" rx="16" fill="#ffffff" fill-opacity=".06"/>
+    <path d="M20 83V47l14-10 14 10v36M27 83V65h14v18"/>
+    <circle cx="141" cy="65" r="43" fill="#ffffff" fill-opacity=".06"/>
+    <path d="M141 37v30l20 12"/>
+    <path d="M230 46l28-14 28 14v36l-28 15-28-15z" fill="#ffffff" fill-opacity=".06"/>
+    <path d="M242 65h32M258 49v32"/>
+    <path d="M348 45h38l18 18v35h-56z" fill="#ffffff" fill-opacity=".06"/>
+    <path d="M386 45v20h18M362 78h26M362 88h26"/>
+  </g>
+  <text x="1130" y="292" fill="#b6d8e6" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" letter-spacing="2">CAMERA → BUFFER → MOTION → DRIVE</text>
+  <text x="105" y="480" fill="#84aabd" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15">OPEN-SOURCE SELF-HOSTED PIPELINE</text>
+</svg>
