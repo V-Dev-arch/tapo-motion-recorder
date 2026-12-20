@@ -43,11 +43,15 @@ The recorder finalizes and uploads synchronously. It is not designed to keep eva
 This creates the reusable TapoView session file that Render will need. Run the commands in **Command Prompt (CMD)**, not in a browser address bar. Substitute your own Tapo account email for `YOUR_TAPO_EMAIL`.
 
 1. Install Python 3.13 from [python.org](https://www.python.org/downloads/windows/). During setup, enable **Add python.exe to PATH**.
-2. Download or clone this repository, then open CMD in the folder containing `tapo_view.py`. For example:
+2. Download the [Render release](https://github.com/V-Dev-arch/tapo-motion-recorder/releases/tag/render-v1.0.0) from the **Releases** tab and extract its source ZIP, or clone the `Render` branch from CMD:
 
    ```bat
-   cd %USERPROFILE%\Downloads\tapo-motion-recorder
+   cd /d "%USERPROFILE%\Downloads"
+   git clone --branch Render https://github.com/V-Dev-arch/tapo-motion-recorder.git
+   cd tapo-motion-recorder
    ```
+
+   For the release ZIP, open CMD in the extracted folder containing `tapo_view.py` before continuing.
 
 3. Install the Python dependency used by the Tapo login script:
 
